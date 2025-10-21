@@ -1,0 +1,126 @@
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.sql.*;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+
+public class LibraryManagement extends JFrame {
+    JTextField bookId, bookTitle, bookAuthor, bookCopies;
+    JTextField borrowerId, borrowerName, borrowerPhone;
+    JTextField issueBookId, issueBorrowerId, returnBookId;
+    JTextArea display;
+    Connection con;
+
+    public LibraryManagement() {
+        setTitle("Library Management System");
+        setSize(600, 600);
+        setLayout(new FlowLayout());
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+
+        bookId = new JTextField(5);
+        bookTitle = new JTextField(10);
+        bookAuthor = new JTextField(10);
+        bookCopies = new JTextField(5);
+        borrowerId = new JTextField(5);
+        borrowerName = new JTextField(10);
+        borrowerPhone = new JTextField(10);
+        issueBookId = new JTextField(5);
+        issueBorrowerId = new JTextField(5);
+        returnBookId = new JTextField(5);
+        display = new JTextArea(20,50);
+
+        JButton addBook = new JButton("Add Book");
+        JButton viewBooks = new JButton("View Books");
+        JButton addBorrower = new JButton("Add Borrower");
+        JButton viewBorrowers = new JButton("View Borrowers");
+        JButton issueBook = new JButton("Issue Book");
+        JButton returnBook = new JButton("Return Book");
+
+        add(new JLabel("Book ID")); add(bookId);
+        add(new JLabel("Title")); add(bookTitle);
+        add(new JLabel("Author")); add(bookAuthor);
+        add(new JLabel("Copies")); add(bookCopies);
+        add(addBook); add(viewBooks);
+        add(new JLabel("Borrower ID")); add(borrowerId);
+        add(new JLabel("Name")); add(borrowerName);
+        add(new JLabel("Phone")); add(borrowerPhone);
+        add(addBorrower); add(viewBorrowers);
+        add(new JLabel("Issue Book ID")); add(issueBookId);
+        add(new JLabel("Borrower ID")); add(issueBorrowerId);
+        add(issueBook);
+        add(new JLabel("Return Book ID")); add(returnBookId);
+        add(returnBook);
+        add(new JScrollPane(display));
+
+        try {
+            con = DriverManager.getConnection("jdbc:sqlite:library.db");
+            Statement st = con.createStatement();
+            st.execute("CREATE TABLE IF NOT EXISTS books(id INTEGER PRIMARY KEY, title TEXT, author TEXT, copies INTEGER)");
+            st.execute("CREATE TABLE IF NOT EXISTS borrowers(id INTEGER PRIMARY KEY, name TEXT, phone TEXT)");
+            st.execute("CREATE TABLE IF NOT EXISTS issued_books(id INTEGER PRIMARY KEY AUTOINCREMENT, book_id INTEGER, borrower_id INTEGER, issue_date TEXT, return_date TEXT)");
+        } catch(Exception e){ e.printStackTrace(); }
+
+        addBook.addActionListener(ae -> {
+            try {
+                PreparedStatement ps = con.prepareStatement("INSERT INTO books VALUES (?,?,?,?)");
+                ps.setInt(1,Integer.parseInt(bookId.getText()));
+                ps.setString(2, bookTitle.getText());
+                ps.setString(3, bookAuthor.getText());
+                ps.setInt(4,Integer.parseInt(bookCopies.getText()));
+                ps.executeUpdate();
+            } catch(Exception e){ e.printStackTrace(); }
+        });
+
+        viewBooks.addActionListener(ae -> {
+            display.setText("");
+            try{
+                Statement st = con.createStatement();
+                ResultSet rs = st.executeQuery("SELECT * FROM books");
+                while(rs.next()){ display.append(rs.getInt(1)+" "+rs.getString(2)+" "+rs.getString(3)+" "+rs.getInt(4)+"\n"); }
+            } catch(Exception e){ e.printStackTrace(); }
+        });
+
+        addBorrower.addActionListener(ae -> {
+            try{
+                PreparedStatement ps = con.prepareStatement("INSERT INTO borrowers VALUES (?,?,?)");
+                ps.setInt(1,Integer.parseInt(borrowerId.getText()));
+                ps.setString(2,borrowerName.getText());
+                ps.setString(3,borrowerPhone.getText());
+                ps.executeUpdate();
+            } catch(Exception e){ e.printStackTrace(); }
+        });
+
+        viewBorrowers.addActionListener(ae -> {
+            display.setText("");
+            try{
+                Statement st = con.createStatement();
+                ResultSet rs = st.executeQuery("SELECT * FROM borrowers");
+                while(rs.next()){ display.append(rs.getInt(1)+" "+rs.getString(2)+" "+rs.getString(3)+"\n"); }
+            } catch(Exception e){ e.printStackTrace(); }
+        });
+
+        issueBook.addActionListener(ae -> {
+            try{
+                PreparedStatement ps = con.prepareStatement("INSERT INTO issued_books(book_id, borrower_id, issue_date) VALUES (?,?,?)");
+                ps.setInt(1,Integer.parseInt(issueBookId.getText()));
+                ps.setInt(2,Integer.parseInt(issueBorrowerId.getText()));
+                ps.setString(3,new SimpleDateFormat("yyyy-MM-dd").format(new Date()));
+                ps.executeUpdate();
+            } catch(Exception e){ e.printStackTrace(); }
+        });
+
+        returnBook.addActionListener(ae -> {
+            try{
+                PreparedStatement ps = con.prepareStatement("UPDATE issued_books SET return_date=? WHERE book_id=? AND return_date IS NULL");
+                ps.setString(1,new SimpleDateFormat("yyyy-MM-dd").format(new Date()));
+                ps.setInt(2,Integer.parseInt(returnBookId.getText()));
+                ps.executeUpdate();
+            } catch(Exception e){ e.printStackTrace(); }
+        });
+
+        setVisible(true);
+    }
+
+    public static void main(String[] args) { new LibraryManagement(); }
+}
